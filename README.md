@@ -11,8 +11,8 @@ Shared implementation of the **COBS-Framed Stream Convergence Layer (CSCL-02)** 
 
 ## Consumers
 
-- [`dtnpm-cla-mercury-arq`](../dtnpm-cla-mercury-arq): Mercury HF connected ARQ CLA (`codec` + `CsclConfig`).
-- [`dtnpm-cla-cscl-bluetooth`](../dtnpm-cla-cscl-bluetooth): Bluetooth RFCOMM/SPP CLA (`codec` + `CsclConfig` + `CsclSession`).
+- [`dtnpm-cla-mercury-arq`](https://github.com/DTN-Postmaster/dtnpm-cla-mercury-arq): Mercury HF connected ARQ CLA (`codec` + `CsclConfig`).
+- [`dtnpm-cla-cscl-bluetooth`](https://github.com/DTN-Postmaster/dtnpm-cla-cscl-bluetooth): Bluetooth RFCOMM/SPP CLA (`codec` + `CsclConfig` + `CsclSession`).
 
 ## Features
 
