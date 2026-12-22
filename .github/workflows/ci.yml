@@ -69,7 +69,9 @@ jobs:
 
       - name: Strict Clippy check
         working-directory: dtn-postmaster/dtnpm-cscl
-        run: cargo clippy --workspace --lib -- -D warnings -D clippy::unwrap_used -D clippy::panic
+        run: |
+          cargo clippy --workspace --lib -- -D warnings -D clippy::unwrap_used -D clippy::expect_used -D clippy::panic
+          cargo clippy --workspace --tests -- -D warnings
 
       - name: Run unit tests
         working-directory: dtn-postmaster/dtnpm-cscl
