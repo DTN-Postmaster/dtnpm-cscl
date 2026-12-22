@@ -1,0 +1,24 @@
+[package]
+name = "dtnpm-cscl"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.95"
+license = "MIT OR Apache-2.0"
+description = "Shared CSCL-02 (draft-f4jxq-dtn-cscl-02) codec, config, and async session for DTN Postmaster CLAs"
+keywords = ["dtn", "bpv7", "cscl", "cobs", "convergence-layer"]
+
+[features]
+default = []
+serde = ["dep:serde", "hardy-bpv7/serde"]
+
+[dependencies]
+bytes = "1"
+dtnpm-core = { version = "0.2", path = "../dtnpm-core", default-features = false }
+hardy-bpv7 = { version = "0.6", path = "../../hardy/bpv7" }
+serde = { version = "1", features = ["derive"], optional = true }
+thiserror = "2"
+tokio = { version = "1", features = ["io-util", "macros", "rt", "sync", "time"] }
+tracing = { version = "0.1", default-features = false }
+
+[dev-dependencies]
+tokio = { version = "1", features = ["io-util", "macros", "rt-multi-thread", "sync", "time"] }
