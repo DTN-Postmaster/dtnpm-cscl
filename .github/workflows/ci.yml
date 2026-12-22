@@ -1,0 +1,76 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  build-test-lint:
+    name: CSCL Codec & Session Tests
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: Check out hardy dependency
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: loic-fejoz/hardy
+          path: hardy
+          ref: main-dtnpm
+
+      - name: Check out dtnpm-core
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: dtn-postmaster/dtnpm-core
+          path: dtn-postmaster/dtnpm-core
+
+      - name: Check out dtnpm-cscl
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: dtn-postmaster/dtnpm-cscl
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
+        with:
+          toolchain: stable
+          components: clippy, rustfmt
+
+      - name: Cache protoc
+        id: protoc-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.local/protoc
+          key: protoc-29.3-linux-x86_64
+
+      - name: Install protoc (cache miss)
+        if: steps.protoc-cache.outputs.cache-hit != 'true'
+        run: |
+          curl -fsSL -o /tmp/protoc.zip "https://github.com/protocolbuffers/protobuf/releases/download/v29.3/protoc-29.3-linux-x86_64.zip"
+          mkdir -p "$HOME/.local/protoc"
+          unzip -q /tmp/protoc.zip -d "$HOME/.local/protoc"
+
+      - name: Add protoc to PATH
+        run: echo "$HOME/.local/protoc/bin" >> "$GITHUB_PATH"
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          workspaces: dtn-postmaster/dtnpm-cscl
+
+      - name: Formatting check
+        working-directory: dtn-postmaster/dtnpm-cscl
+        run: cargo fmt --all -- --check
+
+      - name: Strict Clippy check
+        working-directory: dtn-postmaster/dtnpm-cscl
+        run: cargo clippy --workspace --lib -- -D warnings -D clippy::unwrap_used -D clippy::panic
+
+      - name: Run unit tests
+        working-directory: dtn-postmaster/dtnpm-cscl
+        run: cargo test --workspace --all-targets
