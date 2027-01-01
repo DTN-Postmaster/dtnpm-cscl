@@ -279,6 +279,25 @@ impl CsclStreamDecoder {
         self.overflowed = false;
     }
 
+    /// Returns the number of encoded bytes currently buffered for an in-progress frame.
+    #[must_use]
+    pub fn buffered_len(&self) -> usize {
+        self.buf.len()
+    }
+
+    /// Returns the hard upper bound (in encoded pre-delimiter octets) enforced on the internal
+    /// reception buffer.
+    #[must_use]
+    pub const fn max_encoded_body(&self) -> usize {
+        self.max_encoded_body
+    }
+
+    /// Returns the maximum accepted `FRAME_DATA` payload length in octets.
+    #[must_use]
+    pub const fn max_payload_len(&self) -> usize {
+        self.max_payload_len
+    }
+
     /// Returns current diagnostic error counters.
     #[must_use]
     pub fn stats(&self) -> CsclDecoderStats {
@@ -651,5 +670,28 @@ mod tests {
         assert_eq!(wire.len(), max_cobs_wire_len(508));
         assert_eq!(decoder.push_bytes(&wire), vec![frame]);
         assert_eq!(decoder.stats().overruns, 0);
+        assert_eq!(decoder.buffered_len(), 0);
+    }
+
+    #[test]
+    fn test_decoder_buffer_stays_strictly_bounded_under_overrun() {
+        let mut decoder = CsclStreamDecoder::new(64);
+        let max_buf = decoder.max_encoded_body();
+        assert!(max_buf >= MAX_CSCL_HELLO_UNENCODED);
+        assert_eq!(decoder.max_payload_len(), 64);
+
+        let junk = vec![0x7F; max_buf.saturating_mul(4)];
+        for chunk in junk.chunks(13) {
+            let frames = decoder.push_bytes(chunk);
+            assert!(frames.is_empty());
+            assert!(decoder.buffered_len() <= max_buf);
+        }
+        assert!(decoder.stats().overruns >= 1);
+
+        let mut recovery = vec![0x00];
+        let sentinel = CsclFrame::Ping { nonce: 0x4242 };
+        recovery.extend_from_slice(&encode_frame(&sentinel));
+        assert_eq!(decoder.push_bytes(&recovery), vec![sentinel]);
+        assert_eq!(decoder.buffered_len(), 0);
     }
 }
